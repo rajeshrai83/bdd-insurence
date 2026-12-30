@@ -1,0 +1,60 @@
+
+name: Insurance BDD Tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+
+jobs:
+  bdd-tests:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 1. Download source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Install .NET 11 SDK
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      # 3. Restore NuGet packages
+      - name: Restore dependencies
+        run: dotnet restore
+
+      # 4. Build solution
+      - name: Build solution
+        run: dotnet build --configuration Release --no-restore
+
+      # 5. Execute BDD tests and generate TRX
+      - name: Run BDD tests
+        run: >
+          dotnet test
+          --configuration Release
+          --no-build
+          --results-directory TestResults
+          --
+          --report-trx
+
+      # 6. Upload test reports
+      - name: Upload BDD test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insurance-bdd-test-results
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 14
